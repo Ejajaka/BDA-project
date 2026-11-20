@@ -80,7 +80,7 @@ sketchstream/               core library (pure Python, no containers needed)
   metrics/evaluation.py     error, precision/recall/F1, latency, top-k
 
 flink/flink_job.py          PyFlink streaming job (Kafka -> sketches -> alerts)
-scripts/                    experiments, dataset evaluation, demo stream, Kafka producer
+scripts/                    experiments, dataset evaluation, demo stream, Kafka producer, resource benchmarks
 dashboard/app.py            Streamlit dashboard
 deploy/                     Dockerfile.flink + docker-compose.yml (Kafka + Flink)
 configs/default.yaml        experiment parameters
@@ -110,10 +110,28 @@ python -m pytest -q                      # 44 tests
 python scripts/run_local_experiments.py --quick
 python scripts/run_cicids_evaluation.py --cicids "data/cicids/<file>.csv"
 python scripts/demo_stream.py --scenario mixed --duration 90 --base-rate 2000
-streamlit run dashboard/app.py           # then "Replay live"
+streamlit run dashboard/app.py           # use Start / Stop / Step / Reset; inject bursts/spikes in the sidebar
 ```
 
 Artifacts are written to `results/` (CSV) and `figures/` (PNG).
+
+### Dashboard controls
+
+The sidebar provides:
+
+- **Start / Stop** — begin or pause replay.
+- **Step +1** — advance exactly one window.
+- **Reset** — clear the replay history.
+- **Windows per update** — slow the animation down for a demo.
+- **Normal burst / Attack spike** — inject a synthetic traffic window at a chosen multiplier and target IP.
+
+The injected spike is explicitly marked as `manual` so it is not confused with a
+detector-generated alert.
+
+The dashboard also shows the sketch-vs-exact memory metric immediately, plus live
+**simulated** CPU and exact-vs-sketch RAM curves derived from window volume and
+cardinality. The measured benchmark files remain available in `results/` and
+`figures/` but are not embedded in the dashboard.
 
 ### Distributed path (Kafka + Flink)
 
@@ -178,6 +196,44 @@ docker compose -f deploy/docker-compose.yml down
 | 5 | Ablation: fixed / adaptive-EWMA / adaptive-CUSUM | `exp5_ablation.csv`, `fig6_detector_quality.png` |
 | 6 | Anomaly intensity sweep (2×…50×) — latency | `exp6_intensity.csv`, `fig7_latency_vs_intensity.png` |
 
+### CPU / RAM comparison
+
+Compare exact counting, sketches only, and the full local pipeline:
+
+```powershell
+python scripts/benchmark_resources.py --events 200000
+```
+
+Each configuration runs in a fresh process so peak RSS is not contaminated by
+earlier runs. The table reports wall time, CPU time, process CPU %, peak
+process RSS, exact/sketch structure size, and throughput. Peak RSS includes
+the Python interpreter and event list; the structure column isolates the
+dictionary or sketch memory, which is the meaningful comparison. CPU % is
+relative to one core, so values above 100% indicate more than one active
+thread; Docker `CPU%` is container-level and can also exceed 100% across
+cores. Outputs:
+
+- `results/resource_usage.csv`
+- `figures/resource_usage.png`
+
+Monitor the Kafka + Flink cluster during a distributed demo:
+
+```powershell
+# terminal 1
+python scripts/monitor_cluster_resources.py --duration 90
+
+# terminal 2
+powershell -ExecutionPolicy Bypass -File run_all.ps1 -SkipInstall -NoDashboard -Distributed
+```
+
+Cluster output:
+
+- `results/cluster_resource_usage.csv`
+- `results/cluster_resource_summary.json`
+
+`psutil` is required for local CPU/RAM sampling and is listed in
+`requirements.txt`.
+
 ### Early (synthetic) observations — re-run before quoting
 
 - Memory: exact grows ~linearly with distinct keys; sketches stay constant
@@ -228,8 +284,8 @@ docker compose -f deploy/docker-compose.yml down
 | Metric | Value |
 |---|---|
 | Memory: exact hashmap vs sketches | 0.18 MB (2,067 keys) vs **96.9 KB** |
-| CMS mean relative error (width 2000, depth 5) | 9.8 % |
-| HLL relative error (precision 12) | **0.25 %** |
+| CMS mean relative error (width 2000, depth 5) | 7.4 % |
+| HLL relative error (precision 12) | **0.39 %** |
 | Interval recall (all detectors) | **1.00** (all 21 intervals detected) |
 | Heavy-hitter top-10 overlap (Space-Saving) | **1.00** |
 | Fixed threshold | P=0.42 R=1.00 F1=0.59 |

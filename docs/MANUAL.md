@@ -83,7 +83,7 @@ python scripts/run_local_experiments.py --quick
 # 4. Generate a demo stream            -> writes results\stream.jsonl
 python scripts/demo_stream.py --scenario mixed --duration 90 --base-rate 2000
 
-# 5. Start the dashboard (browser opens; click "Replay live")
+# 5. Start the dashboard (browser opens; use Start / Stop / Step in the sidebar)
 streamlit run dashboard/app.py
 ```
 
@@ -261,7 +261,8 @@ Terminal 2 (dashboard):
 streamlit run dashboard/app.py
 ```
 
-In the browser click **“Replay live”** and watch requests/window, unique sources,
+In the browser use **Start / Stop / Step +1 / Reset** and the **Normal burst** /
+**Attack spike** buttons. Watch requests/window, unique sources,
 top IP, memory, and the NORMAL → ANOMALY switch.
 
 ## A.4 Git / GitHub (how it was published)
@@ -656,7 +657,7 @@ Evidence: `results/flink_incremental.jsonl`.
 ### Real CIC-IDS2017 evaluated
 `scripts/run_cicids_evaluation.py` was run on the real **Friday-WorkingHours-
 Afternoon-DDos** file (225,745 events, 2,067 source IPs, 21 attack intervals):
-memory 0.18 MB exact vs 96.9 KB sketches, CMS mean error 9.8 %, HLL error 0.25 %,
+memory 0.18 MB exact vs 96.9 KB sketches, CMS mean error 7.4 %, HLL error 0.39 %,
 **interval recall 1.00** for all detectors. Evidence:
 `results/cicids_memory.csv`, `results/cicids_sketch_accuracy.csv`,
 `results/cicids_ablation.csv`.

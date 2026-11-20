@@ -13,6 +13,7 @@ from .evaluation import (
     topk_overlap,
     window_attack_counts,
 )
+from .resources import ResourceMonitor, ResourceUsage, format_bytes
 
 __all__ = [
     "relative_error",
@@ -25,4 +26,7 @@ __all__ = [
     "detected_intervals",
     "interval_recall",
     "interval_precision",
+    "ResourceMonitor",
+    "ResourceUsage",
+    "format_bytes",
 ]

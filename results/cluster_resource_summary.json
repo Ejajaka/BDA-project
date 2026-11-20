@@ -1,0 +1,30 @@
+{
+  "sketchstream-taskmanager-2": {
+    "samples": 34,
+    "avg_cpu_percent": 2.027647058823529,
+    "peak_cpu_percent": 5.17,
+    "avg_mem_bytes": 711690119.1470588,
+    "peak_mem_bytes": 717435699
+  },
+  "sketchstream-taskmanager-1": {
+    "samples": 34,
+    "avg_cpu_percent": 28.636176470588243,
+    "peak_cpu_percent": 519.69,
+    "avg_mem_bytes": 1514046781.1176472,
+    "peak_mem_bytes": 1786706395
+  },
+  "sketchstream-jobmanager": {
+    "samples": 34,
+    "avg_cpu_percent": 33.855588235294114,
+    "peak_cpu_percent": 347.04,
+    "avg_mem_bytes": 818535942.617647,
+    "peak_mem_bytes": 1134945107
+  },
+  "sketchstream-kafka": {
+    "samples": 34,
+    "avg_cpu_percent": 4.264117647058823,
+    "peak_cpu_percent": 13.1,
+    "avg_mem_bytes": 347189681.3235294,
+    "peak_mem_bytes": 353579827
+  }
+}
