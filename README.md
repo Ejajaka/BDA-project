@@ -132,10 +132,10 @@ The sidebar provides:
 The injected spike is explicitly marked as `manual` so it is not confused with a
 detector-generated alert.
 
-The dashboard also shows the sketch-vs-exact memory metric immediately, plus live
-**simulated** CPU and exact-vs-sketch RAM curves derived from window volume and
-cardinality. The measured benchmark files remain available in `results/` and
-`figures/` but are not embedded in the dashboard.
+The dashboard also shows the sketch-vs-exact memory metric immediately, plus a
+simulated exact-vs-sketch memory curve derived from window cardinality. The
+measured CPU/RAM benchmark files remain available in `results/` and `figures/`
+but are not embedded in the dashboard.
 
 ### Distributed path (Kafka + Flink)
 

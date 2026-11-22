@@ -46,30 +46,18 @@ def read_all(path: str) -> Tuple[Dict, List[Dict]]:
 
 
 def _simulate_resources(df: pd.DataFrame, meta: Dict) -> pd.DataFrame:
-    """Create a deterministic CPU/RAM curve from window volume and cardinality.
+    """Create a deterministic memory curve from window cardinality.
 
     This is a demo simulation, not host telemetry.
     """
     frame = df.copy().reset_index(drop=True)
-    total = frame["total"].astype(float)
     unique = frame["unique"].astype(float)
-    if "alert" in frame:
-        alert = frame["alert"].fillna(False).astype(bool)
-    else:
-        alert = pd.Series(False, index=frame.index)
-    noise = ((frame.index % 7) - 3) * 1.5
-    cpu_exact = (2.5 + total / 700.0 + noise * 0.5).clip(lower=0.0, upper=100.0)
-    cpu_sketch = (
-        5.0 + total / 250.0 + unique / 150.0 + alert.astype(float) * 10.0 + noise
-    ).clip(lower=0.0, upper=100.0)
     exact_mb = 0.02 + unique * 0.0012
     sketch_bytes = float(meta.get("sketch_bytes", 0) or 0) if meta else 0.0
     sketch_mb = max(0.02, sketch_bytes / 1e6) if sketch_bytes else 0.0969
     return pd.DataFrame(
         {
             "t": frame["end"],
-            "Exact CPU %": cpu_exact.round(1),
-            "Sketch CPU %": cpu_sketch.round(1),
             "Exact RAM (MB)": exact_mb.round(3),
             "Sketch RAM (MB)": round(sketch_mb, 3),
         }
@@ -296,8 +284,6 @@ def main() -> None:
     chart_total = st.empty()
     st.subheader("Distinct sources (HyperLogLog estimate)")
     chart_unique = st.empty()
-    st.subheader("Simulated CPU usage: exact vs sketches")
-    chart_cpu = st.empty()
     st.subheader("Simulated memory usage: exact dictionary vs sketches")
     chart_mem = st.empty()
     st.caption(
@@ -350,9 +336,6 @@ def main() -> None:
         chart_unique.line_chart(frame.set_index("t")["unique"])
         resource = _simulate_resources(df, meta)
         if not resource.empty:
-            chart_cpu.line_chart(
-                resource.set_index("t")[["Exact CPU %", "Sketch CPU %"]]
-            )
             chart_mem.line_chart(
                 resource.set_index("t")[["Exact RAM (MB)", "Sketch RAM (MB)"]]
             )
