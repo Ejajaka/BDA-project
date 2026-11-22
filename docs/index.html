@@ -208,6 +208,7 @@
       cursor: 0,
       running: false,
       speed: 1,
+      holdUntil: 0,
       timer: null,
       charts: {},
     };
@@ -367,12 +368,25 @@
       if (!state.rows.length) return;
       const chunk = state.rows.slice(state.cursor, state.cursor + Math.max(1, count));
       if (!chunk.length) {
-        state.running = false;
+        if (state.running) {
+          state.cursor = 0;
+          state.history = [];
+        } else {
+          state.running = false;
+        }
+        render();
         return;
       }
       state.history.push(...chunk);
       state.cursor += chunk.length;
-      if (state.cursor >= state.rows.length) state.running = false;
+      if (state.cursor >= state.rows.length) {
+        if (state.running) {
+          state.cursor = 0;
+          state.history = [];
+        } else {
+          state.running = false;
+        }
+      }
       render();
     }
 
@@ -380,6 +394,7 @@
       state.running = false;
       state.cursor = 0;
       state.history = [];
+      state.holdUntil = 0;
       render();
     }
 
@@ -389,8 +404,9 @@
         state.cursor = i + 1;
         if (state.rows[i].alert) break;
       }
-      // Keep the replay moving after the alert so the charts do not freeze.
+      // Hold the alert for 2 s, then keep the charts moving.
       state.running = state.cursor < state.rows.length;
+      state.holdUntil = Date.now() + 2000;
       render();
     }
 
@@ -445,6 +461,7 @@
     $("btn-start").addEventListener("click", () => {
       if (!state.rows.length) return;
       if (state.cursor >= state.rows.length) reset();
+      state.holdUntil = 0;
       state.running = true;
     });
     $("btn-stop").addEventListener("click", () => { state.running = false; });
@@ -462,7 +479,7 @@
     });
 
     state.timer = setInterval(() => {
-      if (state.running) advance(state.speed);
+      if (state.running && Date.now() >= state.holdUntil) advance(state.speed);
     }, 500);
 
     load();

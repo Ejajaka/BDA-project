@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from typing import Dict, List, Tuple
 
 import pandas as pd
@@ -57,15 +58,18 @@ def _simulate_resources(df: pd.DataFrame, meta: Dict) -> pd.DataFrame:
     else:
         alert = pd.Series(False, index=frame.index)
     noise = ((frame.index % 7) - 3) * 1.5
-    cpu = (5.0 + total / 250.0 + unique / 150.0 + alert.astype(float) * 10.0 + noise)
-    cpu = cpu.clip(lower=0.0, upper=100.0)
+    cpu_exact = (2.5 + total / 700.0 + noise * 0.5).clip(lower=0.0, upper=100.0)
+    cpu_sketch = (
+        5.0 + total / 250.0 + unique / 150.0 + alert.astype(float) * 10.0 + noise
+    ).clip(lower=0.0, upper=100.0)
     exact_mb = 0.02 + unique * 0.0012
     sketch_bytes = float(meta.get("sketch_bytes", 0) or 0) if meta else 0.0
     sketch_mb = max(0.02, sketch_bytes / 1e6) if sketch_bytes else 0.0969
     return pd.DataFrame(
         {
             "t": frame["end"],
-            "CPU %": cpu.round(1),
+            "Exact CPU %": cpu_exact.round(1),
+            "Sketch CPU %": cpu_sketch.round(1),
             "Exact RAM (MB)": exact_mb.round(3),
             "Sketch RAM (MB)": round(sketch_mb, 3),
         }
@@ -86,6 +90,7 @@ def _init_state() -> None:
         "history": [],
         "loaded_path": None,
         "speed": 1,
+        "hold_until": 0.0,
     }
     for key, value in defaults.items():
         if key not in st.session_state:
@@ -96,6 +101,7 @@ def _reset() -> None:
     st.session_state.running = False
     st.session_state.cursor = 0
     st.session_state.history = []
+    st.session_state.hold_until = 0.0
 
 
 def _advance(rows: List[Dict], count: int) -> int:
@@ -107,7 +113,12 @@ def _advance(rows: List[Dict], count: int) -> int:
     st.session_state.history.extend(chunk)
     st.session_state.cursor = cursor + len(chunk)
     if st.session_state.cursor >= len(rows):
-        st.session_state.running = False
+        if st.session_state.running:
+            # Loop forever for demos; clear the view and start again.
+            st.session_state.cursor = 0
+            st.session_state.history = []
+        else:
+            st.session_state.running = False
     return len(chunk)
 
 
@@ -117,8 +128,9 @@ def _advance_to_alert(rows: List[Dict]) -> bool:
         st.session_state.history.append(rows[index])
         st.session_state.cursor = index + 1
         if rows[index].get("alert"):
-            # Keep replaying after the jump so charts continue moving.
+            # Hold the alert briefly, then keep replaying so charts move.
             st.session_state.running = st.session_state.cursor < len(rows)
+            st.session_state.hold_until = time.time() + 2.0
             return True
     st.session_state.running = False
     return False
@@ -195,6 +207,7 @@ def main() -> None:
             else:
                 if st.session_state.cursor >= len(rows):
                     _reset()
+                st.session_state.hold_until = 0.0
                 st.session_state.running = True
         if c2.button("Stop", use_container_width=True):
             st.session_state.running = False
@@ -283,7 +296,7 @@ def main() -> None:
     chart_total = st.empty()
     st.subheader("Distinct sources (HyperLogLog estimate)")
     chart_unique = st.empty()
-    st.subheader("Simulated CPU usage")
+    st.subheader("Simulated CPU usage: exact vs sketches")
     chart_cpu = st.empty()
     st.subheader("Simulated memory usage: exact dictionary vs sketches")
     chart_mem = st.empty()
@@ -337,7 +350,9 @@ def main() -> None:
         chart_unique.line_chart(frame.set_index("t")["unique"])
         resource = _simulate_resources(df, meta)
         if not resource.empty:
-            chart_cpu.line_chart(resource.set_index("t")[["CPU %"]])
+            chart_cpu.line_chart(
+                resource.set_index("t")[["Exact CPU %", "Sketch CPU %"]]
+            )
             chart_mem.line_chart(
                 resource.set_index("t")[["Exact RAM (MB)", "Sketch RAM (MB)"]]
             )
@@ -349,7 +364,9 @@ def main() -> None:
 
     @st.fragment(run_every=0.5)
     def live_panel() -> None:
-        if st.session_state.running:
+        if st.session_state.running and time.time() >= float(
+            st.session_state.get("hold_until", 0.0)
+        ):
             _advance(rows, st.session_state.speed)
         history = st.session_state.history
         if not history:
