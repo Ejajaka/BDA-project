@@ -130,7 +130,7 @@
       <h1>SketchStream</h1>
       <p>Memory-efficient network anomaly detection with Count-Min Sketch, HyperLogLog, Space-Saving, event-time windows, and adaptive EWMA/CUSUM detection.</p>
     </div>
-    <div class="badge">Static GitHub Pages demo</div>
+    <div class="badge">Static replay · no Kafka/Flink</div>
   </header>
 
   <main>
@@ -179,7 +179,7 @@
         <div class="charts">
           <div class="panel chart-card"><h2>Traffic rate (events / window)</h2><canvas id="chart-total"></canvas></div>
           <div class="panel chart-card"><h2>Distinct sources (HLL estimate)</h2><canvas id="chart-unique"></canvas></div>
-          <div class="panel chart-card"><h2>Simulated CPU usage</h2><canvas id="chart-cpu"></canvas></div>
+          <div class="panel chart-card"><h2>Simulated CPU usage: exact vs sketches</h2><canvas id="chart-cpu"></canvas></div>
           <div class="panel chart-card"><h2>Simulated memory: exact vs sketches</h2><canvas id="chart-mem"></canvas></div>
         </div>
 
@@ -195,7 +195,8 @@
   </main>
 
   <footer>
-    Static replay of the SketchStream window summaries. The Python/Streamlit dashboard and full source are in
+    Static replay of the SketchStream window summaries. <strong>Kafka and Flink are not running on this page</strong>;
+    they run only in the Python/Docker deployment. The Python/Streamlit dashboard and full source are in
     <a href="https://github.com/Ejajaka/BDA-project">the repository</a>. Simulated CPU/RAM curves are derived from window volume and cardinality; the measured benchmark is in <code>results/resource_usage.csv</code>.
   </footer>
 
@@ -230,10 +231,11 @@
       const unique = Number(record.unique) || 0;
       const alert = record.alert ? 1 : 0;
       const noise = ((index % 7) - 3) * 1.5;
-      const cpu = Math.min(100, Math.max(0, 5 + total / 250 + unique / 150 + alert * 10 + noise));
+      const cpuExact = Math.min(100, Math.max(0, 2.5 + total / 700 + noise * 0.5));
+      const cpuSketch = Math.min(100, Math.max(0, 5 + total / 250 + unique / 150 + alert * 10 + noise));
       const exactMb = 0.02 + unique * 0.0012;
       const sketchMb = state.meta.sketch_bytes ? Number(state.meta.sketch_bytes) / 1e6 : 0.0969;
-      return { cpu, exactMb, sketchMb };
+      return { cpuExact, cpuSketch, exactMb, sketchMb };
     }
 
     function initCharts() {
@@ -261,8 +263,18 @@
       });
       state.charts.cpu = new Chart($("chart-cpu"), {
         type: "line",
-        data: { labels: [], datasets: [{ data: [], borderColor: "#fbbf24", fill: false }] },
-        options: { ...base, scales: { ...base.scales, y: { ...base.scales.y, max: 100 } } },
+        data: {
+          labels: [],
+          datasets: [
+            { label: "exact dictionary", data: [], borderColor: "#fb7185", fill: false },
+            { label: "sketches", data: [], borderColor: "#fbbf24", fill: false },
+          ],
+        },
+        options: {
+          ...base,
+          plugins: { legend: { display: true, labels: { color: "#93a4bd", boxWidth: 10 } } },
+          scales: { ...base.scales, y: { ...base.scales.y, max: 100 } },
+        },
       });
       state.charts.mem = new Chart($("chart-mem"), {
         type: "line",
@@ -340,7 +352,7 @@
 
       set(state.charts.total, [history.map((r) => Number(r.total) || 0)]);
       set(state.charts.unique, [history.map((r) => Number(r.unique) || 0)]);
-      set(state.charts.cpu, [panels.map((p) => p.cpu)]);
+      set(state.charts.cpu, [panels.map((p) => p.cpuExact), panels.map((p) => p.cpuSketch)]);
       set(state.charts.mem, [panels.map((p) => p.exactMb), panels.map((p) => p.sketchMb)]);
     }
 
