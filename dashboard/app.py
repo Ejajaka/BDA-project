@@ -38,6 +38,8 @@ def read_all(path: str) -> Tuple[Dict, List[Dict]]:
             if rec.get("type") == "meta":
                 meta = rec
             elif rec.get("type") == "window":
+                # Flink writes start/end but not index; derive it for display.
+                rec.setdefault("index", int(float(rec.get("start", 0))))
                 rows.append(rec)
     return meta, rows
 
@@ -68,6 +70,13 @@ def _simulate_resources(df: pd.DataFrame, meta: Dict) -> pd.DataFrame:
             "Sketch RAM (MB)": round(sketch_mb, 3),
         }
     )
+
+
+def _memory_delta(meta: Dict) -> str:
+    exact = float(meta.get("exact_bytes", 0) or 0)
+    if exact > 0:
+        return f"vs exact {exact/1e6:,.2f} MB"
+    return "Flink distributed run"
 
 
 def _init_state() -> None:
@@ -108,7 +117,8 @@ def _advance_to_alert(rows: List[Dict]) -> bool:
         st.session_state.history.append(rows[index])
         st.session_state.cursor = index + 1
         if rows[index].get("alert"):
-            st.session_state.running = False
+            # Keep replaying after the jump so charts continue moving.
+            st.session_state.running = st.session_state.cursor < len(rows)
             return True
     st.session_state.running = False
     return False
@@ -264,7 +274,7 @@ def main() -> None:
         m_mem.metric(
             "memory: sketches",
             f"{sketch/1e3:,.1f} KB",
-            f"vs exact {exact/1e6:,.2f} MB",
+            _memory_delta(meta),
             delta_color="off",
         )
 
@@ -287,9 +297,12 @@ def main() -> None:
         m_total.metric("requests / window", f"{current['total']:,}")
         m_unique.metric("unique sources", f"{current['unique']:,.0f}")
         top = current.get("top") or []
+        top_share = current.get("top_share")
+        if top_share is None and top:
+            top_share = top[0][1] / max(int(current.get("total", 1)), 1)
         if top:
             m_top.metric(
-                f"top IP ({current.get('top_share', 0):.0%})",
+                f"top IP ({top_share:.0%})",
                 top[0][0],
                 f"{top[0][1]:,}",
             )
@@ -305,7 +318,7 @@ def main() -> None:
             m_mem.metric(
                 "memory: sketches",
                 f"{sketch/1e3:,.1f} KB",
-                f"vs exact {exact/1e6:,.2f} MB",
+                _memory_delta(meta),
                 delta_color="off",
             )
         if current.get("alert"):

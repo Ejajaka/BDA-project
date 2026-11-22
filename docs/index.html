@@ -384,12 +384,13 @@
     }
 
     function nextAlert() {
-      state.running = false;
       for (let i = state.cursor; i < state.rows.length; i += 1) {
         state.history.push(state.rows[i]);
         state.cursor = i + 1;
         if (state.rows[i].alert) break;
       }
+      // Keep the replay moving after the alert so the charts do not freeze.
+      state.running = state.cursor < state.rows.length;
       render();
     }
 
