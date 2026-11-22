@@ -15,6 +15,9 @@ we do **not** claim to have invented CMS, HLL, Kafka, Flink or anomaly detection
 > guide (environment, every file, rebuild-from-scratch, experiments, distributed
 > deployment, troubleshooting).
 
+> 🚀 **Live demo:** [https://ejajaka.github.io/BDA-project/](https://ejajaka.github.io/BDA-project/)
+> — static replay dashboard with Start/Stop, Step, Next Alert and traffic injection.
+
 ---
 
 ## Rubric mapping
