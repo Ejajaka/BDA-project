@@ -1,7 +1,5 @@
 # sketchstream — Memory-Efficient Real-Time Network Anomaly Detection
 
-> **Project 3**: *Memory-Efficient Real-Time Network Anomaly Detection Using Probabilistic Sketches in Distributed Data Streams.*
-
 A Kafka + Flink streaming system that summarises huge network-event streams with
 tiny probabilistic data structures (**Count-Min Sketch**, **HyperLogLog**,
 **Space-Saving heavy hitters**), aggregates them over **event-time windows**, and
@@ -11,23 +9,9 @@ instead of a fixed threshold.
 The novelty is a *unified streaming framework + rigorous empirical evaluation* —
 we do **not** claim to have invented CMS, HLL, Kafka, Flink or anomaly detection.
 
-> 📘 **New here? Read [`docs/MANUAL.md`](docs/MANUAL.md)** — the full step-by-step recreation
-> guide (environment, every file, rebuild-from-scratch, experiments, distributed
-> deployment, troubleshooting).
-
 > 🚀 **Live demo:** [https://ejajaka.github.io/BDA-project/](https://ejajaka.github.io/BDA-project/)
 > — static replay dashboard with Start/Stop, Step, Next Alert and traffic injection.
 > GitHub Pages is static; Kafka and Flink run only in the local Docker deployment.
-
----
-
-## Rubric mapping
-
-| Criterion | Where it is satisfied |
-|---|---|
-| **CO1 – Foundations (2)** | `sketchstream/hashing.py`, `sketchstream/sketches/` (CMS, HLL, Space-Saving implemented from scratch, with error bounds in docstrings) |
-| **CO2/3/4 – New Big Data tech (12)** | `deploy/docker-compose.yml` (Kafka KRaft + Flink + 2 TaskManagers), `flink/flink_job.py` (PyFlink), `scripts/kafka_producer.py`, Apache DataSketches-compatible sketch design |
-| **CO5 – Design & problem solving (16)** | Sliding-window merge design (no-decrement issue), adaptive EWMA/CUSUM detector, ablation, memory/accuracy/latency trade-off analysis, reproducible experiment harness |
 
 ---
 
@@ -88,7 +72,7 @@ scripts/                    experiments, dataset evaluation, demo stream, Kafka 
 dashboard/app.py            Streamlit dashboard
 deploy/                     Dockerfile.flink + docker-compose.yml (Kafka + Flink)
 configs/default.yaml        experiment parameters
-docs/                       MANUAL.md, project-proposal.txt
+docs/                       GitHub Pages dashboard, presentation, stream data
 tests/                      44 unit tests
 data/ results/ figures/ jars/   generated (git-ignored; data & jars fetched on demand)
 ```
@@ -169,7 +153,7 @@ docker compose -f deploy/docker-compose.yml down
 
 ---
 
-## Design decisions that earn the CO5 marks
+## Design decisions
 
 1. **Sliding windows without deletion.** CMS and HLL cannot decrement, so a naive
    sliding window is *incorrect*. We keep tumbling sub-buckets and **merge** them
@@ -238,7 +222,7 @@ Cluster output:
 `psutil` is required for local CPU/RAM sampling and is listed in
 `requirements.txt`.
 
-### Early (synthetic) observations — re-run before quoting
+### Synthetic observations
 
 - Memory: exact grows ~linearly with distinct keys; sketches stay constant
   (CMS 80 KB + HLL 4 KB + HH).
@@ -246,10 +230,10 @@ Cluster output:
 - HLL: precision 14 gives <1 % error at 10⁵–10⁶ distinct keys.
 - Exp4: under a slow rate drift, the fixed threshold produced ~244 false
   positives while the adaptive detector produced **0**, both detecting the spike.
-- **Metric caveat:** window-level recall under-counts sustained anomalies (only
-  the onset window alerts before the baseline adapts). For the paper, report
-  *interval-level* detection (an interval is detected if any window inside it
-  alerts) alongside window-level P/R/F1.
+- **Metric note:** window-level recall under-counts sustained anomalies (only
+  the onset window alerts before the baseline adapts). Report *interval-level*
+  detection (an interval is detected if any window inside it alerts) alongside
+  window-level P/R/F1.
 
 ---
 
