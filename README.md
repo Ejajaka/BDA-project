@@ -222,19 +222,6 @@ Cluster output:
 `psutil` is required for local CPU/RAM sampling and is listed in
 `requirements.txt`.
 
-### Synthetic observations
-
-- Memory: exact grows ~linearly with distinct keys; sketches stay constant
-  (CMS 80 KB + HLL 4 KB + HH).
-- CMS: mean relative error drops from ~thousands % (width 64) to <1 % (width 4096).
-- HLL: precision 14 gives <1 % error at 10⁵–10⁶ distinct keys.
-- Exp4: under a slow rate drift, the fixed threshold produced ~244 false
-  positives while the adaptive detector produced **0**, both detecting the spike.
-- **Metric note:** window-level recall under-counts sustained anomalies (only
-  the onset window alerts before the baseline adapts). Report *interval-level*
-  detection (an interval is detected if any window inside it alerts) alongside
-  window-level P/R/F1.
-
 ---
 
 ## Datasets
@@ -249,22 +236,7 @@ Cluster output:
 
 ---
 
-## Status / roadmap
-
-- [x] **Phase 1** — preprocessing + exact counting
-- [x] **Phase 2** — **Kafka → Flink end-to-end on the Docker cluster** (verified:
-  2 TaskManagers, job RUNNING, adaptive alert fired on a heavy-hitter spike)
-- [x] **Phase 3** — CMS + HLL
-- [x] **Phase 4** — windows + adaptive detection + heavy hitters
-- [x] **Phase 5** — dashboard
-- [x] **Phase 6** — experiments + interval-level metrics + ablation
-- [x] Dedicated dataset evaluation script (`scripts/run_cicids_evaluation.py`) with
-  a self-test `--demo`; UNSW-NB15 loader (`sketchstream/io/unsw.py`)
-- [x] Mergeable sketch state for incremental Flink state (`sketchstream/sketches/state.py`)
-- [x] **Real CIC-IDS2017 evaluation completed** (Friday DDoS day)
-- [ ] UNSW-NB15 real numbers (public ML splits lack IPs/timestamps; raw mirrors
-  are normalized) — loader is ready for the official raw CSVs
-- [ ] IEEE paper write-up
+## Results
 
 ### Real CIC-IDS2017 results (Friday-WorkingHours-Afternoon-DDos)
 225,745 events, 2,067 distinct source IPs, 21 ground-truth attack intervals.
@@ -291,19 +263,6 @@ Kafka (4 partitions, demo stream)
   -> {"start":3.0,"end":4.0,"total":1243,"unique":47.3,
       "top":[["192.168.0.66",1106]],"alert":true,"score":40.82}
 ```
-Flink UI runs on **http://localhost:8082** (8081 is used by another project on
-this machine).
+Flink UI: **http://localhost:8082**.
 
----
 
-## Notes & limitations
-
-- The default (non-incremental) Flink mode aggregates each window with a
-  `ProcessAllWindowFunction`, which buffers the window; this is simple and
-  correct for 1 s windows. The `--incremental` mode instead uses an
-  `AggregateFunction` over the mergeable `SketchState`, so window memory is
-  O(1) regardless of window size.
-- `min_std` in the adaptive detector guards against a near-zero baseline variance;
-  tune it per stream rate.
-- Memory is measured in-process (`deep_getsizeof`) for like-for-like comparison;
-  JVM-side memory should be read from Flink metrics when running distributed.
