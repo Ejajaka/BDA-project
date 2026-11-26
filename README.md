@@ -9,9 +9,7 @@ instead of a fixed threshold.
 The novelty is a *unified streaming framework + rigorous empirical evaluation* —
 we do **not** claim to have invented CMS, HLL, Kafka, Flink or anomaly detection.
 
-> 🚀 **Live demo:** [https://ejajaka.github.io/BDA-project/](https://ejajaka.github.io/BDA-project/)
-> — static replay dashboard with Start/Stop, Step, Next Alert and traffic injection.
-> GitHub Pages is static; Kafka and Flink run only in the local Docker deployment.
+>  **Live demo:** [https://ejajaka.github.io/BDA-project/](https://ejajaka.github.io/BDA-project/)
 
 ---
 
