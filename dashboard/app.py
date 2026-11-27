@@ -73,7 +73,7 @@ def _memory_delta(meta: Dict) -> str:
 
 def _init_state() -> None:
     defaults = {
-        "running": False,
+        "running": True,
         "cursor": 0,
         "history": [],
         "loaded_path": None,
@@ -175,8 +175,11 @@ def main() -> None:
         default_path = st.session_state.loaded_path or "results/stream.jsonl"
         path = st.text_input("stream file", default_path)
         if path != st.session_state.loaded_path:
+            first_load = st.session_state.loaded_path is None
             st.session_state.loaded_path = path
             _reset()
+            if first_load:
+                st.session_state.running = True
 
         meta, rows = read_all(path)
 

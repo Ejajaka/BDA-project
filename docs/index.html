@@ -130,7 +130,7 @@
       <h1>SketchStream</h1>
       <p>Memory-efficient network anomaly detection with Count-Min Sketch, HyperLogLog, Space-Saving, event-time windows, and adaptive EWMA/CUSUM detection.</p>
     </div>
-    <div class="badge">Static replay · no Kafka/Flink</div>
+    <div class="badge">Live client-side simulation · no Kafka/Flink</div>
   </header>
 
   <main>
@@ -430,6 +430,9 @@
         }
         initCharts();
         render();
+        // Start immediately so the simulator appears live on page load.
+        state.running = true;
+        state.holdUntil = 0;
       } catch (error) {
         $("banner").className = "banner alert";
         $("banner").textContent = `Could not load stream.jsonl: ${error.message}`;
